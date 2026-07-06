@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Tool Shopee Pro - Hoàn thiện</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
+        .container { max-width: 450px; margin: auto; background: white; padding: 20px; border-radius: 10px; }
+        .group { margin-bottom: 20px; padding: 15px; border: 2px solid #ee4d2d; border-radius: 8px; }
+        .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        input { width: 90px; padding: 5px; }
+        button { width: 100%; padding: 10px; cursor: pointer; color: white; border: none; border-radius: 5px; font-weight:bold; background:#ee4d2d; margin-top: 5px; }
+        .btn-reset { background: #6c757d; }
+        .warning { color: red; font-weight: bold; text-align: center; margin-top: 5px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h3>Tầng 1: Tính Giá Niêm Yết</h3>
+    <div class="group">
+        <div class="row"><label>Giá hiển thị (VNĐ):</label><input type="number" id="giaHienThi" min="0" oninput="saveData()"></div>
+        <div class="row"><label><input type="checkbox" id="chk_ctShop" onchange="saveData()"> CT Shop (%):</label><input type="number" id="ctShop" min="0" oninput="saveData()"></div>
+        <div class="row"><label><input type="checkbox" id="chk_voucher" onchange="saveData()"> Voucher Xtra (%):</label><input type="number" id="voucherXtra" min="0" oninput="saveData()"></div>
+        <button onclick="tinhXuoi()">Tính Giá Niêm Yết & Danh Thu</button>
+        <h4 id="res1" style="text-align:center; color:blue;">Giá niêm yết: 0đ</h4>
+    </div>
+
+    <h3>Tầng 2: Danh thu đơn hàng</h3>
+    <div class="group">
+        <div class="row"><label>Phí Cố Định (%):</label><input type="number" id="phiCoDinh" min="0" oninput="saveData()"></div>
+        <div class="row"><label>Phí xử lý GD (%):</label><input type="number" id="phiXuLy" min="0" oninput="saveData()"></div>
+        <div class="row"><label>Phí hạ tầng (VNĐ):</label><input type="number" id="phiHaTang" min="0" oninput="saveData()"></div>
+        <div class="row"><label>Thuế (GTGT+TNCN %):</label><input type="number" id="thue" min="0" oninput="saveData()"></div>
+        <div class="row" style="background:#e8f5e9; padding:5px; border-radius:5px;">
+            <label><b>Danh thu đơn hàng:</b></label>
+            <input type="number" id="doanhThuInput" min="0" style="border:2px solid green;" onkeydown="if(event.keyCode==13) tinhNguoc()">
+        </div>
+        <div id="warningMsg" class="warning">Cảnh báo: Tổng phí > 30%!</div>
+        <button class="btn-reset" onclick="resetData()">Reset cài đặt về mặc định</button>
+    </div>
+</div>
+
+<script>
+    const fields = ['giaHienThi', 'ctShop', 'voucherXtra', 'phiCoDinh', 'phiXuLy', 'phiHaTang', 'thue'];
+    const defaults = { giaHienThi: 100000, ctShop: 20, voucherXtra: 5.5, phiCoDinh: 16, phiXuLy: 6, phiHaTang: 3000, thue: 1.5 };
+
+    window.onload = function() {
+        fields.forEach(id => {
+            let val = localStorage.getItem(id);
+            document.getElementById(id).value = val !== null ? val : defaults[id];
+        });
+        document.getElementById('chk_ctShop').checked = localStorage.getItem('chk_ctShop') === 'true';
+        document.getElementById('chk_voucher').checked = localStorage.getItem('chk_voucher') !== 'false';
+        tinhXuoi();
+    };
+
+    function saveData() {
+        fields.forEach(id => localStorage.setItem(id, document.getElementById(id).value));
+        localStorage.setItem('chk_ctShop', document.getElementById('chk_ctShop').checked);
+        localStorage.setItem('chk_voucher', document.getElementById('chk_voucher').checked);
+        tinhXuoi();
+    }
+
+    function resetData() {
+        if(confirm("Bạn có chắc muốn xóa tất cả dữ liệu và reset về mặc định?")) {
+            localStorage.clear();
+            location.reload();
+        }
+    }
+
+    function getVoucherVal() { return document.getElementById('chk_voucher').checked ? parseFloat(document.getElementById('voucherXtra').value) || 0 : 0; }
+
+    function tinhXuoi() {
+        let giaHT = parseFloat(document.getElementById('giaHienThi').value) || 0;
+        let pMkt = 0;
+        if(document.getElementById('chk_ctShop').checked) pMkt += parseFloat(document.getElementById('ctShop').value) || 0;
+        pMkt += getVoucherVal();
+        
+        let niemYet = giaHT / (1 - pMkt/100);
+        document.getElementById('res1').innerText = "Giá niêm yết cần đặt: " + Math.round(niemYet).toLocaleString() + "đ";
+
+        let pCoDinh = parseFloat(document.getElementById('phiCoDinh').value) || 0;
+        let pXuLy = parseFloat(document.getElementById('phiXuLy').value) || 0;
+        let pThue = parseFloat(document.getElementById('thue').value) || 0;
+        let vXtra = getVoucherVal();
+        
+        let totalP = pCoDinh + pXuLy + pThue + vXtra;
+        document.getElementById('warningMsg').style.display = totalP > 30 ? 'block' : 'none';
+
+        let pHT = parseFloat(document.getElementById('phiHaTang').value) || 0;
+        let doanhThu = giaHT - (giaHT * (totalP/100)) - pHT;
+        document.getElementById('doanhThuInput').value = Math.round(doanhThu);
+    }
+
+    function tinhNguoc() {
+        let DT = parseFloat(document.getElementById('doanhThuInput').value) || 0;
+        let pPhi = (parseFloat(document.getElementById('phiCoDinh').value) + parseFloat(document.getElementById('phiXuLy').value) + parseFloat(document.getElementById('thue').value) + getVoucherVal()) / 100;
+        let pHT = parseFloat(document.getElementById('phiHaTang').value) || 0;
+        let giaHT = (DT + pHT) / (1 - pPhi);
+        document.getElementById('giaHienThi').value = Math.round(giaHT);
+        saveData();
+        tinhXuoi(); 
+    }
+</script>
+</body>
+</html>
