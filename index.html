@@ -2,16 +2,162 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Tool Shopee Pro - Hoàn thiện</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Tool Shopee Pro - Giao diện tinh gọn</title>
     <style>
-        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
-        .container { max-width: 450px; margin: auto; background: white; padding: 20px; border-radius: 10px; }
-        .group { margin-bottom: 20px; padding: 15px; border: 2px solid #ee4d2d; border-radius: 8px; }
-        .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-        input { width: 90px; padding: 5px; }
-        button { width: 100%; padding: 10px; cursor: pointer; color: white; border: none; border-radius: 5px; font-weight:bold; background:#ee4d2d; margin-top: 5px; }
-        .btn-reset { background: #6c757d; }
-        .warning { color: red; font-weight: bold; text-align: center; margin-top: 5px; display: none; }
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 450px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .group {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 2px solid #ee4d2d;
+            border-radius: 8px;
+        }
+
+        /* Cấu trúc Tầng 2: LUÔN 3 cột cố định cho MỌI dòng */
+        .row-t2 {
+            display: grid;
+            grid-template-columns: 1fr minmax(70px, 90px) 28px; /* tên mục | số tiền | icon */
+            column-gap: 8px;
+            align-items: center;
+            padding: 6px 0;
+        }
+        .label-col { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: nowrap; }
+        .label-col span:first-child { white-space: nowrap; }
+        .label-col input[type="checkbox"] {
+            flex-shrink: 0;
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            accent-color: #ee4d2d;
+        }
+        .amt-col { text-align: right; min-width: 0; }
+        .icon-col { text-align: right; }
+        .amt-value {
+            display: inline-block;
+            width: 100%;
+            text-align: right;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        input {
+            width: 100%;
+            padding: 8px;
+            text-align: center;
+            border: 1px solid #ee4d2d;
+            border-radius: 4px;
+            font-size: 1em;
+        }
+        .inplace-input { width: 100%; }
+        .edit-btn {
+            cursor: pointer;
+            color: #ee4d2d;
+            background: transparent;
+            border: 0;
+            font-size: 1.1em;
+            padding: 4px;
+            line-height: 1;
+        }
+        .edit-btn:active { transform: translateY(1px); }
+        .unit { margin-left: 6px; color: #777; font-size: 0.95em; white-space: nowrap; }
+
+        /* Tooltip gợi ý đơn vị (k / triệu / tỷ) khi nhập số tiền */
+        .vnd-input-wrap { position: relative; }
+        .vnd-hint {
+            position: absolute;
+            top: -28px;
+            right: 0;
+            background: #333;
+            color: #fff;
+            font-size: 0.78em;
+            padding: 3px 9px;
+            border-radius: 5px;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 0.12s ease, transform 0.12s ease;
+            z-index: 10;
+        }
+        .vnd-hint.show { opacity: 1; transform: translateY(0); }
+        .vnd-hint::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            right: 12px;
+            border: 5px solid transparent;
+            border-top-color: #333;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            cursor: pointer;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 1em;
+            background: #ee4d2d;
+            margin-top: 5px;
+        }
+        .total-row { border-top: 1px solid #ccc; margin-top: 10px; padding-top: 10px; font-weight: bold; }
+
+        .divider { border-top: 1px solid #ccc; margin: 8px 0; }
+
+        /* ===== Responsive: điện thoại ===== */
+        /* Mục tiêu: nội dung sát viền màn hình, chữ/số vẫn đọc rõ, không vỡ layout */
+        @media (max-width: 480px) {
+            body { padding: 8px; }
+
+            .container {
+                max-width: 100%;
+                margin: 0;
+                padding: 12px;
+                border-radius: 8px;
+            }
+
+            .group { padding: 10px; margin-bottom: 14px; }
+
+            h3 { font-size: 1em; margin: 0 0 10px; }
+            h4 { font-size: 1em; }
+
+            .row-t2 {
+                grid-template-columns: 1fr 74px 24px;
+                column-gap: 6px;
+                padding: 7px 0;
+                font-size: 0.92em;
+            }
+
+            .edit-btn { font-size: 1em; padding: 6px 2px; }
+            .unit { font-size: 0.85em; margin-left: 4px; }
+
+            input { padding: 9px 6px; font-size: 0.95em; }
+
+            button { padding: 13px; font-size: 0.98em; }
+        }
+
+        /* Màn hình rất nhỏ (điện thoại nhỏ / xoay ngang hẹp) */
+        @media (max-width: 340px) {
+            .row-t2 { grid-template-columns: 1fr 64px 22px; column-gap: 4px; font-size: 0.86em; }
+        }
     </style>
 </head>
 <body>
@@ -19,88 +165,277 @@
 <div class="container">
     <h3>Tầng 1: Tính Giá Niêm Yết</h3>
     <div class="group">
-        <div class="row"><label>Giá hiển thị (VNĐ):</label><input type="number" id="giaHienThi" min="0" oninput="saveData()"></div>
-        <div class="row"><label><input type="checkbox" id="chk_ctShop" onchange="saveData()"> CT Shop (%):</label><input type="number" id="ctShop" min="0" oninput="saveData()"></div>
-        <div class="row"><label><input type="checkbox" id="chk_voucher" onchange="saveData()"> Voucher Xtra (%):</label><input type="number" id="voucherXtra" min="0" oninput="saveData()"></div>
-        <button onclick="tinhXuoi()">Tính Giá Niêm Yết & Danh Thu</button>
+        <div class="row-t2"><div class="label-col">Giá hiển thị (VNĐ):</div><div class="amt-col vnd-input-wrap"><input type="number" id="giaHienThi" min="0" oninput="tinhXuoi()"><span class="vnd-hint" id="hint_giaHienThi"></span></div><div class="icon-col"></div></div>
+        <div class="row-t2"><div class="label-col"><input type="checkbox" id="chk_ctShop" onchange="tinhXuoi()"><span>CT Shop (%)</span></div><div class="amt-col"><input type="number" id="ctShop" min="0" max="100" oninput="tinhXuoi()"></div><div class="icon-col"></div></div>
+        <div class="row-t2"><div class="label-col"><input type="checkbox" id="chk_voucher" onchange="tinhXuoi()"><span>Voucher Xtra (%)</span></div><div class="amt-col"><input type="number" id="voucherXtra" min="0" max="100" oninput="tinhXuoi()"></div><div class="icon-col"></div></div>
+        <button onclick="tinhXuoi()">Tính Giá Niêm Yết</button>
         <h4 id="res1" style="text-align:center; color:blue;">Giá niêm yết: 0đ</h4>
     </div>
 
-    <h3>Tầng 2: Danh thu đơn hàng</h3>
+    <h3>Tầng 2: Chi tiết doanh thu</h3>
     <div class="group">
-        <div class="row"><label>Phí Cố Định (%):</label><input type="number" id="phiCoDinh" min="0" oninput="saveData()"></div>
-        <div class="row"><label>Phí xử lý GD (%):</label><input type="number" id="phiXuLy" min="0" oninput="saveData()"></div>
-        <div class="row"><label>Phí hạ tầng (VNĐ):</label><input type="number" id="phiHaTang" min="0" oninput="saveData()"></div>
-        <div class="row"><label>Thuế (GTGT+TNCN %):</label><input type="number" id="thue" min="0" oninput="saveData()"></div>
-        <div class="row" style="background:#e8f5e9; padding:5px; border-radius:5px;">
-            <label><b>Danh thu đơn hàng:</b></label>
-            <input type="number" id="doanhThuInput" min="0" style="border:2px solid green;" onkeydown="if(event.keyCode==13) tinhNguoc()">
+
+        <div class="row-t2">
+            <div class="label-col">
+                <span id="label_phiCoDinh">Phí cố định</span>
+                <input class="inplace-input" type="number" id="phiCoDinh" data-type="pct" min="0" max="100" step="0.1" oninput="tinhXuoi()" style="display:none">
+                <span class="unit" style="display:none">%</span>
+            </div>
+            <div class="amt-col"><b id="amt_phiCoDinh" class="amt-value">0đ</b></div>
+            <div class="icon-col"><span class="edit-btn" onclick="editInPlace('phiCoDinh')">✎</span></div>
         </div>
-        <div id="warningMsg" class="warning">Cảnh báo: Tổng phí > 30%!</div>
-        <button class="btn-reset" onclick="resetData()">Reset cài đặt về mặc định</button>
+
+        <div class="row-t2">
+            <div class="label-col">
+                <span id="label_phiDichVu">Phí dịch vụ</span>
+                <input class="inplace-input" type="number" id="phiDichVu" data-type="fixed" min="0" step="1" oninput="tinhXuoi()" style="display:none">
+                <span class="unit" style="display:none">đ</span>
+            </div>
+            <div class="amt-col"><b id="amt_phiDichVu" class="amt-value">0đ</b></div>
+            <div class="icon-col"><span class="edit-btn" onclick="editInPlace('phiDichVu')">✎</span></div>
+        </div>
+
+        <div class="row-t2">
+            <div class="label-col">
+                <span id="label_phiXuLy">Phí xử lý GD</span>
+                <input class="inplace-input" type="number" id="phiXuLy" data-type="pct" min="0" max="100" step="0.1" oninput="tinhXuoi()" style="display:none">
+                <span class="unit" style="display:none">%</span>
+            </div>
+            <div class="amt-col"><b id="amt_phiXuLy" class="amt-value">0đ</b></div>
+            <div class="icon-col"><span class="edit-btn" onclick="editInPlace('phiXuLy')">✎</span></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row-t2">
+            <div class="label-col"><b>Tổng phụ phí</b></div>
+            <div class="amt-col"><b id="amt_tongPhuPhi" class="amt-value">0đ</b></div>
+            <div class="icon-col">🧾</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row-t2">
+            <div class="label-col">
+                <span id="label_thueGTGT">Thuế GTGT</span>
+                <input class="inplace-input" type="number" id="thueGTGT" data-type="pct" min="0" max="100" step="0.1" oninput="tinhXuoi()" style="display:none">
+                <span class="unit" style="display:none">%</span>
+            </div>
+            <div class="amt-col"><b id="amt_thueGTGT" class="amt-value">0đ</b></div>
+            <div class="icon-col"><span class="edit-btn" onclick="editInPlace('thueGTGT')">✎</span></div>
+        </div>
+
+        <div class="row-t2">
+            <div class="label-col">
+                <span id="label_thueTNCN">Thuế TNCN</span>
+                <input class="inplace-input" type="number" id="thueTNCN" data-type="pct" min="0" max="100" step="0.1" oninput="tinhXuoi()" style="display:none">
+                <span class="unit" style="display:none">%</span>
+            </div>
+            <div class="amt-col"><b id="amt_thueTNCN" class="amt-value">0đ</b></div>
+            <div class="icon-col"><span class="edit-btn" onclick="editInPlace('thueTNCN')">✎</span></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row-t2">
+            <div class="label-col"><b>Tổng thuế</b></div>
+            <div class="amt-col"><b id="amt_tongThue" class="amt-value">0đ</b></div>
+            <div class="icon-col">🧾</div>
+        </div>
+
+        <div style="background:#e8f5e9; padding:15px; border-radius:5px; margin-top:15px; text-align:center;">
+            Doanh thu thực nhận: <b id="doanhThu" style="color:green; font-size: 1.3em;">0đ</b>
+        </div>
+
+        <div style="margin-top:12px; font-size:0.9em; color:#555;">
+            <div>Nhập giá trị trực tiếp vào ô bên cạnh tên mục; giá sẽ tính và lưu tự động.</div>
+        </div>
     </div>
 </div>
 
 <script>
-    const fields = ['giaHienThi', 'ctShop', 'voucherXtra', 'phiCoDinh', 'phiXuLy', 'phiHaTang', 'thue'];
-    const defaults = { giaHienThi: 100000, ctShop: 20, voucherXtra: 5.5, phiCoDinh: 16, phiXuLy: 6, phiHaTang: 3000, thue: 1.5 };
+    const fields = ['giaHienThi', 'ctShop', 'voucherXtra', 'phiCoDinh', 'phiDichVu', 'phiXuLy', 'thueGTGT', 'thueTNCN'];
 
-    window.onload = function() {
+    // Định dạng số nguyên VNĐ, ví dụ: 12345 -> "12.345đ"
+    function fmt(v) {
+        return Math.round(v).toLocaleString('vi-VN') + 'đ';
+    }
+
+    // Lưu toàn bộ giá trị input hiện tại vào localStorage (nguồn lưu duy nhất, tránh ghi trùng lặp)
+    function luuLocalStorage() {
         fields.forEach(id => {
-            let val = localStorage.getItem(id);
-            document.getElementById(id).value = val !== null ? val : defaults[id];
+            const el = document.getElementById(id);
+            if (el) localStorage.setItem(id, el.value);
         });
-        document.getElementById('chk_ctShop').checked = localStorage.getItem('chk_ctShop') === 'true';
-        document.getElementById('chk_voucher').checked = localStorage.getItem('chk_voucher') !== 'false';
-        tinhXuoi();
-    };
-
-    function saveData() {
-        fields.forEach(id => localStorage.setItem(id, document.getElementById(id).value));
-        localStorage.setItem('chk_ctShop', document.getElementById('chk_ctShop').checked);
-        localStorage.setItem('chk_voucher', document.getElementById('chk_voucher').checked);
-        tinhXuoi();
     }
-
-    function resetData() {
-        if(confirm("Bạn có chắc muốn xóa tất cả dữ liệu và reset về mặc định?")) {
-            localStorage.clear();
-            location.reload();
-        }
-    }
-
-    function getVoucherVal() { return document.getElementById('chk_voucher').checked ? parseFloat(document.getElementById('voucherXtra').value) || 0 : 0; }
 
     function tinhXuoi() {
-        let giaHT = parseFloat(document.getElementById('giaHienThi').value) || 0;
-        let pMkt = 0;
-        if(document.getElementById('chk_ctShop').checked) pMkt += parseFloat(document.getElementById('ctShop').value) || 0;
-        pMkt += getVoucherVal();
-        
-        let niemYet = giaHT / (1 - pMkt/100);
-        document.getElementById('res1').innerText = "Giá niêm yết cần đặt: " + Math.round(niemYet).toLocaleString() + "đ";
+        const giaSP = parseFloat(document.getElementById('giaHienThi').value) || 0;
 
-        let pCoDinh = parseFloat(document.getElementById('phiCoDinh').value) || 0;
-        let pXuLy = parseFloat(document.getElementById('phiXuLy').value) || 0;
-        let pThue = parseFloat(document.getElementById('thue').value) || 0;
-        let vXtra = getVoucherVal();
-        
-        let totalP = pCoDinh + pXuLy + pThue + vXtra;
-        document.getElementById('warningMsg').style.display = totalP > 30 ? 'block' : 'none';
+        const pctCtShop = document.getElementById('chk_ctShop').checked
+            ? (parseFloat(document.getElementById('ctShop').value) || 0) : 0;
+        const pctVoucher = document.getElementById('chk_voucher').checked
+            ? (parseFloat(document.getElementById('voucherXtra').value) || 0) : 0;
 
-        let pHT = parseFloat(document.getElementById('phiHaTang').value) || 0;
-        let doanhThu = giaHT - (giaHT * (totalP/100)) - pHT;
-        document.getElementById('doanhThuInput').value = Math.round(doanhThu);
+        // Tổng % chiết khấu marketing. Chặn >= 100% để tránh chia cho 0 / ra số âm vô nghĩa.
+        const pMkt = Math.min(pctCtShop + pctVoucher, 99.9);
+
+        const resEl = document.getElementById('res1');
+        if (giaSP > 0) {
+            const giaNiemYet = Math.round(giaSP / (1 - pMkt / 100));
+            resEl.innerText = "Giá niêm yết: " + giaNiemYet.toLocaleString('vi-VN') + "đ";
+        } else {
+            resEl.innerText = "Giá niêm yết: 0đ";
+        }
+
+        // Đọc giá trị 1 field: nếu data-type="pct" thì tính theo % của giaSP, ngược lại lấy số tiền cố định
+        const getFieldVal = (id) => {
+            const el = document.getElementById(id);
+            if (!el) return 0;
+            const raw = Math.max(parseFloat(el.value) || 0, 0); // không cho giá trị âm
+            const isPct = el.dataset.type === 'pct';
+            return isPct ? Math.round(giaSP * raw / 100) : raw;
+        };
+
+        const vCoDinh = getFieldVal('phiCoDinh');
+        const vDichVu = getFieldVal('phiDichVu');
+        const vXuLy = getFieldVal('phiXuLy');
+        const vGTGT = getFieldVal('thueGTGT');
+        const vTNCN = getFieldVal('thueTNCN');
+
+        // Phí Dịch vụ Gói Voucher Xtra (Tầng 1): theo chính sách Shopee = %VoucherXtra x giá bán,
+        // nhưng KHÔNG VƯỢT QUÁ mức trần 50.000đ/sản phẩm. Phí này đã bao gồm thuế GTGT (không trừ thêm).
+        // pctVoucher đã tự về 0 nếu checkbox không được tích.
+        const TRAN_PHI_VOUCHER_XTRA = 50000; // đ/sản phẩm - theo quy định Shopee
+        const vVoucherXtra = Math.min(Math.round(giaSP * pctVoucher / 100), TRAN_PHI_VOUCHER_XTRA);
+
+        const tongPhu = vCoDinh + vDichVu + vXuLy + vVoucherXtra;
+        const tongThue = vGTGT + vTNCN;
+        const doanhThu = giaSP - tongPhu - tongThue;
+
+        document.getElementById('amt_phiCoDinh').innerText = fmt(vCoDinh);
+        document.getElementById('amt_phiDichVu').innerText = fmt(vDichVu);
+        document.getElementById('amt_phiXuLy').innerText = fmt(vXuLy);
+        document.getElementById('amt_tongPhuPhi').innerText = fmt(tongPhu);
+        document.getElementById('amt_thueGTGT').innerText = fmt(vGTGT);
+        document.getElementById('amt_thueTNCN').innerText = fmt(vTNCN);
+        document.getElementById('amt_tongThue').innerText = fmt(tongThue);
+        document.getElementById('doanhThu').innerText = fmt(doanhThu);
+
+        luuLocalStorage();
     }
 
-    function tinhNguoc() {
-        let DT = parseFloat(document.getElementById('doanhThuInput').value) || 0;
-        let pPhi = (parseFloat(document.getElementById('phiCoDinh').value) + parseFloat(document.getElementById('phiXuLy').value) + parseFloat(document.getElementById('thue').value) + getVoucherVal()) / 100;
-        let pHT = parseFloat(document.getElementById('phiHaTang').value) || 0;
-        let giaHT = (DT + pHT) / (1 - pPhi);
-        document.getElementById('giaHienThi').value = Math.round(giaHT);
-        saveData();
-        tinhXuoi(); 
+    // Giá trị mặc định (mẫu từ hoá đơn) khi người dùng chưa từng nhập / chưa có trong localStorage
+    const defaults = {
+        phiCoDinh: 13,   // %
+        phiDichVu: 3000, // đ
+        phiXuLy: 6,      // %
+        thueGTGT: 0.5,   // %
+        thueTNCN: 1      // %
+    };
+
+    // Rút gọn số tiền thành k / triệu / tỷ để dễ đọc khi nhập, ví dụ: 50000 -> "≈ 50 k"
+    function rutGonSoTien(n) {
+        n = Math.abs(n);
+        if (n < 1000) return null; // số nhỏ, không cần gợi ý
+        const donVi = [
+            { gia: 1e9, hau_to: ' tỷ' },
+            { gia: 1e6, hau_to: ' triệu' },
+            { gia: 1e3, hau_to: ' k' }
+        ];
+        for (const d of donVi) {
+            if (n >= d.gia) {
+                const so = Math.round((n / d.gia) * 100) / 100; // làm tròn 2 chữ số thập phân
+                return '≈ ' + so.toString().replace('.', ',') + d.hau_to;
+            }
+        }
+        return null;
+    }
+
+    // Gắn tooltip gợi ý đơn vị cho 1 ô nhập: hiện khi gõ/focus, tự ẩn khi rời ô (blur)
+    function ganGoiYDonVi(inputId, hintId) {
+        const input = document.getElementById(inputId);
+        const hint = document.getElementById(hintId);
+        if (!input || !hint) return;
+
+        const capNhatHint = () => {
+            const goiY = rutGonSoTien(parseFloat(input.value) || 0);
+            if (goiY) {
+                hint.textContent = goiY;
+                hint.classList.add('show');
+            } else {
+                hint.classList.remove('show');
+            }
+        };
+
+        input.addEventListener('input', capNhatHint);
+        input.addEventListener('focus', capNhatHint);
+        input.addEventListener('blur', () => hint.classList.remove('show'));
+    }
+
+    // Phím tắt "k": khi đang gõ số tiền, nhấn phím K sẽ tự nhân giá trị hiện tại với 1.000
+    // (VD: gõ "50" rồi bấm "k" -> tự thành "50000"). Chỉ hữu ích với bàn phím vật lý (desktop),
+    // vì bàn phím số trên điện thoại (type="number") thường không có phím chữ.
+    function ganPhimTatNghin(inputId) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() !== 'k') return;
+            e.preventDefault(); // chặn ký tự "k" chèn vào ô (vốn dĩ input number cũng tự chặn)
+
+            const hienTai = parseFloat(input.value) || 0;
+            if (hienTai <= 0) return; // chưa nhập số thì bấm k không có ý nghĩa
+
+            input.value = Math.round(hienTai * 1000);
+            input.dispatchEvent(new Event('input', { bubbles: true })); // kích hoạt tính toán + tooltip
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        fields.forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const saved = localStorage.getItem(id);
+            if (saved !== null) {
+                el.value = saved;
+            } else if (id in defaults) {
+                el.value = defaults[id];
+            }
+        });
+
+        tinhXuoi();
+        ganGoiYDonVi('giaHienThi', 'hint_giaHienThi');
+        ganPhimTatNghin('giaHienThi');
+    });
+
+    // Hiện ô nhập ngay tại vị trí nhãn để sửa nhanh (Tầng 2)
+    function editInPlace(fieldId) {
+        const input = document.getElementById(fieldId);
+        const label = document.getElementById('label_' + fieldId);
+        if (!input || !label) return;
+
+        const unitEl = input.nextElementSibling?.classList.contains('unit')
+            ? input.nextElementSibling : null;
+
+        label.style.display = 'none';
+        if (unitEl) unitEl.style.display = 'inline';
+        input.style.display = 'inline-block';
+        input.focus();
+        input.select();
+
+        const ketThuc = () => {
+            input.removeEventListener('blur', ketThuc);
+            input.removeEventListener('keydown', onKeyDown);
+            input.style.display = 'none';
+            if (unitEl) unitEl.style.display = 'none';
+            label.style.display = '';
+            tinhXuoi(); // tinhXuoi() đã tự lưu localStorage, không cần lưu lại thủ công
+        };
+        const onKeyDown = (e) => { if (e.key === 'Enter') input.blur(); };
+
+        input.addEventListener('blur', ketThuc);
+        input.addEventListener('keydown', onKeyDown);
     }
 </script>
 </body>
