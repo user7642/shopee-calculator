@@ -306,12 +306,16 @@
         // Phí Dịch vụ Gói Voucher Xtra (Tầng 1): theo chính sách Shopee = %VoucherXtra x giá bán,
         // nhưng KHÔNG VƯỢT QUÁ mức trần 50.000đ/sản phẩm. Phí này đã bao gồm thuế GTGT (không trừ thêm).
         // pctVoucher đã tự về 0 nếu checkbox không được tích.
+        // GIẢ ĐỊNH (đã chốt): "Giá hiển thị" = giá 1 sản phẩm/phân loại (không phải tổng nhiều SKU khác giá).
+        // Nếu đơn hàng thực tế có nhiều phân loại giá khác nhau, cần tính riêng từng phân loại rồi cộng lại
+        // (không nhập tổng đơn vào đây), vì trần 50.000đ áp dụng theo TỪNG sản phẩm, không theo tổng đơn.
         const TRAN_PHI_VOUCHER_XTRA = 50000; // đ/sản phẩm - theo quy định Shopee
         const vVoucherXtra = Math.min(Math.round(giaSP * pctVoucher / 100), TRAN_PHI_VOUCHER_XTRA);
 
-        const tongPhu = vCoDinh + vDichVu + vXuLy + vVoucherXtra;
+        const tongPhu = vCoDinh + vDichVu + vXuLy; // không gồm Voucher Xtra, để khớp hiển thị với bill Shopee
         const tongThue = vGTGT + vTNCN;
-        const doanhThu = giaSP - tongPhu - tongThue;
+        // Voucher Xtra trừ trực tiếp vào Doanh thu thực nhận, không cộng vào Tổng phụ phí hiển thị
+        const doanhThu = giaSP - tongPhu - tongThue - vVoucherXtra;
 
         document.getElementById('amt_phiCoDinh').innerText = fmt(vCoDinh);
         document.getElementById('amt_phiDichVu').innerText = fmt(vDichVu);
@@ -330,8 +334,8 @@
         phiCoDinh: 13,   // %
         phiDichVu: 3000, // đ
         phiXuLy: 6,      // %
-        thueGTGT: 0.5,   // %
-        thueTNCN: 1      // %
+        thueGTGT: 1,     // % (đối chiếu từ bill thật)
+        thueTNCN: 0.5    // % (đối chiếu từ bill thật)
     };
 
     // Rút gọn số tiền thành k / triệu / tỷ để dễ đọc khi nhập, ví dụ: 50000 -> "≈ 50 k"
