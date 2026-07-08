@@ -122,6 +122,25 @@
 
         .divider { border-top: 1px solid #ccc; margin: 8px 0; }
 
+        /* Modal popup chi tiết Phí Dịch Vụ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: white;
+            border-radius: 10px;
+            padding: 18px;
+            width: 85%;
+            max-width: 320px;
+        }
+
         /* ===== Responsive: điện thoại ===== */
         /* Mục tiêu: nội dung sát viền màn hình, chữ/số vẫn đọc rõ, không vỡ layout */
         @media (max-width: 480px) {
@@ -165,11 +184,11 @@
 <div class="container">
     <h3>Tầng 1: Tính Giá Niêm Yết</h3>
     <div class="group">
-        <div class="row-t2"><div class="label-col">Giá hiển thị (VNĐ):</div><div class="amt-col vnd-input-wrap"><input type="number" id="giaHienThi" min="0" oninput="tinhXuoi()"><span class="vnd-hint" id="hint_giaHienThi"></span></div><div class="icon-col"></div></div>
+        <div class="row-t2"><div class="label-col">Giá hiển thị (VNĐ):</div><div class="amt-col vnd-input-wrap"><input type="number" id="giaHienThi" min="0" oninput="dongBoTuGiaHienThi()"><span class="vnd-hint" id="hint_giaHienThi"></span></div><div class="icon-col"></div></div>
+        <div class="row-t2"><div class="label-col"><b>Giá niêm yết (VNĐ):</b></div><div class="amt-col vnd-input-wrap"><input type="number" id="giaNiemYet" min="0" oninput="dongBoTuGiaNiemYet()"><span class="vnd-hint" id="hint_giaNiemYet"></span></div><div class="icon-col"></div></div>
         <div class="row-t2"><div class="label-col"><input type="checkbox" id="chk_ctShop" onchange="tinhXuoi()"><span>CT Shop (%)</span></div><div class="amt-col"><input type="number" id="ctShop" min="0" max="100" oninput="tinhXuoi()"></div><div class="icon-col"></div></div>
         <div class="row-t2"><div class="label-col"><input type="checkbox" id="chk_voucher" onchange="tinhXuoi()"><span>Voucher Xtra (%)</span></div><div class="amt-col"><input type="number" id="voucherXtra" min="0" max="100" oninput="tinhXuoi()"></div><div class="icon-col"></div></div>
-        <button onclick="tinhXuoi()">Tính Giá Niêm Yết</button>
-        <h4 id="res1" style="text-align:center; color:blue;">Giá niêm yết: 0đ</h4>
+        <div style="margin-top:10px; font-size:0.85em; color:#777; text-align:center;">CT Shop ảnh hưởng đến Giá niêm yết. Voucher Xtra chỉ ảnh hưởng đến Doanh thu (Tầng 2), không đổi Giá niêm yết.</div>
     </div>
 
     <h3>Tầng 2: Chi tiết doanh thu</h3>
@@ -191,7 +210,7 @@
                 <input class="inplace-input" type="number" id="phiDichVu" data-type="fixed" min="0" step="1" oninput="tinhXuoi()" style="display:none">
                 <span class="unit" style="display:none">đ</span>
             </div>
-            <div class="amt-col"><b id="amt_phiDichVu" class="amt-value">0đ</b></div>
+            <div class="amt-col"><b id="amt_phiDichVu" class="amt-value" style="cursor:pointer; text-decoration:underline dotted;" onclick="hienChiTietPhiDichVu()">0đ</b></div>
             <div class="icon-col"><span class="edit-btn" onclick="editInPlace('phiDichVu')">✎</span></div>
         </div>
 
@@ -253,8 +272,25 @@
     </div>
 </div>
 
+<div id="modalPhiDichVu" class="modal-overlay" onclick="dongModalPhiDichVu(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <h4 style="text-align:center; margin:0 0 12px;">Phí Dịch Vụ</h4>
+        <div class="row-t2"><div class="label-col">Phí Hạ Tầng</div><div class="amt-col"><b id="modal_phiHaTang">0đ</b></div><div class="icon-col"></div></div>
+        <div class="row-t2"><div class="label-col">Voucher Xtra</div><div class="amt-col"><b id="modal_voucherXtra">0đ</b></div><div class="icon-col"></div></div>
+        <button onclick="dongModalPhiDichVu()">ĐỒNG Ý</button>
+    </div>
+</div>
+
 <script>
-    const fields = ['giaHienThi', 'ctShop', 'voucherXtra', 'phiCoDinh', 'phiDichVu', 'phiXuLy', 'thueGTGT', 'thueTNCN'];
+    const fields = ['giaHienThi', 'giaNiemYet', 'ctShop', 'voucherXtra', 'phiCoDinh', 'phiDichVu', 'phiXuLy', 'thueGTGT', 'thueTNCN'];
+
+    // Trường đang được xem là "gốc" để tính trường còn lại: 'giaHienThi' hoặc 'giaNiemYet'
+    // (chỉ đổi khi người dùng thực sự gõ vào 1 trong 2 ô này)
+    let truongGoc = localStorage.getItem('truongGoc') || 'giaHienThi';
+
+    // Biến lưu tạm để hiển thị popup chi tiết Phí Dịch Vụ (cập nhật mỗi lần tinhXuoi() chạy)
+    let phiHaTangHienTai = 0;
+    let voucherXtraHienTai = 0;
 
     // Định dạng số nguyên VNĐ, ví dụ: 12345 -> "12.345đ"
     function fmt(v) {
@@ -270,22 +306,25 @@
     }
 
     function tinhXuoi() {
-        const giaSP = parseFloat(document.getElementById('giaHienThi').value) || 0;
-
         const pctCtShop = document.getElementById('chk_ctShop').checked
-            ? (parseFloat(document.getElementById('ctShop').value) || 0) : 0;
+            ? Math.min(parseFloat(document.getElementById('ctShop').value) || 0, 99.9) : 0;
         const pctVoucher = document.getElementById('chk_voucher').checked
             ? (parseFloat(document.getElementById('voucherXtra').value) || 0) : 0;
 
-        // Tổng % chiết khấu marketing. Chặn >= 100% để tránh chia cho 0 / ra số âm vô nghĩa.
-        const pMkt = Math.min(pctCtShop + pctVoucher, 99.9);
+        const oGiaHienThi = document.getElementById('giaHienThi');
+        const oGiaNiemYet = document.getElementById('giaNiemYet');
 
-        const resEl = document.getElementById('res1');
-        if (giaSP > 0) {
-            const giaNiemYet = Math.round(giaSP / (1 - pMkt / 100));
-            resEl.innerText = "Giá niêm yết: " + giaNiemYet.toLocaleString('vi-VN') + "đ";
+        // Quan hệ 2 chiều giữa Giá hiển thị và Giá niêm yết, CHỈ qua CT Shop%.
+        // Voucher Xtra không tham gia quan hệ này (chỉ ảnh hưởng Tầng 2).
+        let giaSP; // = Giá hiển thị, dùng làm gốc để tính Tầng 2
+        if (truongGoc === 'giaNiemYet') {
+            const giaNiemYet = parseFloat(oGiaNiemYet.value) || 0;
+            giaSP = Math.round(giaNiemYet * (1 - pctCtShop / 100));
+            oGiaHienThi.value = giaSP;
         } else {
-            resEl.innerText = "Giá niêm yết: 0đ";
+            giaSP = parseFloat(oGiaHienThi.value) || 0;
+            const giaNiemYet = pctCtShop < 100 ? Math.round(giaSP / (1 - pctCtShop / 100)) : giaSP;
+            oGiaNiemYet.value = giaNiemYet;
         }
 
         // Đọc giá trị 1 field: nếu data-type="pct" thì tính theo % của giaSP, ngược lại lấy số tiền cố định
@@ -298,27 +337,28 @@
         };
 
         const vCoDinh = getFieldVal('phiCoDinh');
-        const vDichVu = getFieldVal('phiDichVu');
+        const vPhiHaTang = getFieldVal('phiDichVu'); // ô "Phí dịch vụ" hiện có = Phí Hạ Tầng cố định (mặc định 3.000đ)
         const vXuLy = getFieldVal('phiXuLy');
         const vGTGT = getFieldVal('thueGTGT');
         const vTNCN = getFieldVal('thueTNCN');
 
-        // Phí Dịch vụ Gói Voucher Xtra (Tầng 1): theo chính sách Shopee = %VoucherXtra x giá bán,
-        // nhưng KHÔNG VƯỢT QUÁ mức trần 50.000đ/sản phẩm. Phí này đã bao gồm thuế GTGT (không trừ thêm).
-        // pctVoucher đã tự về 0 nếu checkbox không được tích.
-        // GIẢ ĐỊNH (đã chốt): "Giá hiển thị" = giá 1 sản phẩm/phân loại (không phải tổng nhiều SKU khác giá).
-        // Nếu đơn hàng thực tế có nhiều phân loại giá khác nhau, cần tính riêng từng phân loại rồi cộng lại
-        // (không nhập tổng đơn vào đây), vì trần 50.000đ áp dụng theo TỪNG sản phẩm, không theo tổng đơn.
+        // Phí Dịch vụ Gói Voucher Xtra: %VoucherXtra x giá bán, tối đa 50.000đ/sản phẩm (đã bao gồm GTGT).
+        // Đối chiếu bill thật: đây là 1 khoản NẰM TRONG "Phí Dịch Vụ" (cộng chung với Phí Hạ Tầng),
+        // tính trên giá bán GỐC (không bị netting trước như Đồng Tài Trợ).
         const TRAN_PHI_VOUCHER_XTRA = 50000; // đ/sản phẩm - theo quy định Shopee
         const vVoucherXtra = Math.min(Math.round(giaSP * pctVoucher / 100), TRAN_PHI_VOUCHER_XTRA);
 
-        const tongPhu = vCoDinh + vDichVu + vXuLy; // không gồm Voucher Xtra, để khớp hiển thị với bill Shopee
+        const vDichVuTong = vPhiHaTang + vVoucherXtra; // "Phí dịch vụ" hiển thị = Phí Hạ Tầng + Voucher Xtra
+
+        const tongPhu = vCoDinh + vDichVuTong + vXuLy;
         const tongThue = vGTGT + vTNCN;
-        // Voucher Xtra trừ trực tiếp vào Doanh thu thực nhận, không cộng vào Tổng phụ phí hiển thị
-        const doanhThu = giaSP - tongPhu - tongThue - vVoucherXtra;
+        const doanhThu = giaSP - tongPhu - tongThue;
+
+        phiHaTangHienTai = vPhiHaTang;
+        voucherXtraHienTai = vVoucherXtra;
 
         document.getElementById('amt_phiCoDinh').innerText = fmt(vCoDinh);
-        document.getElementById('amt_phiDichVu').innerText = fmt(vDichVu);
+        document.getElementById('amt_phiDichVu').innerText = fmt(vDichVuTong);
         document.getElementById('amt_phiXuLy').innerText = fmt(vXuLy);
         document.getElementById('amt_tongPhuPhi').innerText = fmt(tongPhu);
         document.getElementById('amt_thueGTGT').innerText = fmt(vGTGT);
@@ -327,6 +367,30 @@
         document.getElementById('doanhThu').innerText = fmt(doanhThu);
 
         luuLocalStorage();
+    }
+
+    // Gọi khi người dùng gõ vào ô "Giá hiển thị": ô này trở thành gốc tính
+    function dongBoTuGiaHienThi() {
+        truongGoc = 'giaHienThi';
+        localStorage.setItem('truongGoc', truongGoc);
+        tinhXuoi();
+    }
+
+    // Gọi khi người dùng gõ vào ô "Giá niêm yết": ô này trở thành gốc tính
+    function dongBoTuGiaNiemYet() {
+        truongGoc = 'giaNiemYet';
+        localStorage.setItem('truongGoc', truongGoc);
+        tinhXuoi();
+    }
+
+    // Hiện popup chi tiết "Phí Dịch Vụ" = Phí Hạ Tầng + Voucher Xtra (giống bill Shopee)
+    function hienChiTietPhiDichVu() {
+        document.getElementById('modal_phiHaTang').innerText = fmt(phiHaTangHienTai);
+        document.getElementById('modal_voucherXtra').innerText = fmt(voucherXtraHienTai);
+        document.getElementById('modalPhiDichVu').classList.add('show');
+    }
+    function dongModalPhiDichVu() {
+        document.getElementById('modalPhiDichVu').classList.remove('show');
     }
 
     // Giá trị mặc định (mẫu từ hoá đơn) khi người dùng chưa từng nhập / chưa có trong localStorage
@@ -410,7 +474,9 @@
 
         tinhXuoi();
         ganGoiYDonVi('giaHienThi', 'hint_giaHienThi');
+        ganGoiYDonVi('giaNiemYet', 'hint_giaNiemYet');
         ganPhimTatNghin('giaHienThi');
+        ganPhimTatNghin('giaNiemYet');
     });
 
     // Hiện ô nhập ngay tại vị trí nhãn để sửa nhanh (Tầng 2)
